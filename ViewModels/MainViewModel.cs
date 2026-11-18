@@ -80,7 +80,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     // ── Motion Detection & Cache fields ───────────────────────────────────────
     private bool _isScanning;
     private double _scanProgress;
-    private string _scanStatusText = "Chưa quét video (Nhấn 'Quét cảnh ≥2 người' để bắt đầu)";
+    private string _scanStatusText = "Chưa quét video (Nhấn 'Quét cảnh hành động' để bắt đầu)";
     private bool _autoScanOnOpen = false;
     private int _activeSidebarTabIndex = 0; // 0 = Playlist, 1 = Motion Bookmarks
     private string? _scanningVideoPath; // Tracks the video currently being processed in the background
@@ -556,7 +556,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             }
             else
             {
-                ScanStatusText = "Chưa quét video (Nhấn 'Quét cảnh ≥2 người' để bắt đầu)";
+                ScanStatusText = "Chưa quét video (Nhấn 'Quét cảnh hành động' để bắt đầu)";
             }
         }
 
@@ -1352,7 +1352,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         ScanProgress = 0;
 
         string targetName = Path.GetFileName(target);
-        ScanStatusText = $"Đang phân tích AI YOLO11: {targetName} (≥2 người)...";
+        ScanStatusText = $"Đang phân tích AI YOLO11: {targetName} (hành động)...";
         if (string.Equals(_currentFilePath, target, StringComparison.OrdinalIgnoreCase))
         {
             Bookmarks.Clear();
@@ -1395,13 +1395,13 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
                 if (Bookmarks.Count > 0)
                 {
-                    ScanStatusText = $"Đã phát hiện và lưu cache {Bookmarks.Count} cảnh (≥2 người)";
-                    StatusText = $"Phát hiện {Bookmarks.Count} cảnh (≥2 người)";
+                    ScanStatusText = $"Đã phát hiện và lưu cache {Bookmarks.Count} cảnh (hành động)";
+                    StatusText = $"Phát hiện {Bookmarks.Count} cảnh (hành động)";
                 }
                 else
                 {
-                    ScanStatusText = $"Đã quét xong {scanResult.FramesProcessed} khung hình (Không có cảnh ≥2 người)";
-                    StatusText = "Không có cảnh ≥2 người";
+                    ScanStatusText = $"Đã quét xong {scanResult.FramesProcessed} khung hình (Không có cảnh hành động)";
+                    StatusText = "Không có cảnh hành động";
                 }
             }
             else
