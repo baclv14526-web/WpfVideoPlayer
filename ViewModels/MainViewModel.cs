@@ -85,6 +85,22 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private int _activeSidebarTabIndex = 0; // 0 = Playlist, 1 = Motion Bookmarks
     private string? _scanningVideoPath; // Tracks the video currently being processed in the background
 
+    private double _loopStartNorm;
+    private double _loopEndNorm;
+    private double _loopStartSeconds;
+    private double _loopEndSeconds;
+    private bool _hasLoopStart;
+    private bool _hasLoopEnd;
+
+    public double LoopStartNorm { get => _loopStartNorm; set => Set(ref _loopStartNorm, value); }
+    public double LoopEndNorm { get => _loopEndNorm; set => Set(ref _loopEndNorm, value); }
+    public bool HasLoopStart { get => _hasLoopStart; set { if (Set(ref _hasLoopStart, value)) { OnPropertyChanged(nameof(IsAbLoopActive)); OnPropertyChanged(nameof(AbLoopBadgeText)); } } }
+    public bool HasLoopEnd { get => _hasLoopEnd; set { if (Set(ref _hasLoopEnd, value)) { OnPropertyChanged(nameof(IsAbLoopActive)); OnPropertyChanged(nameof(AbLoopBadgeText)); } } }
+    public bool IsAbLoopActive => _hasLoopStart && _hasLoopEnd && _loopEndSeconds > _loopStartSeconds;
+    public string AbLoopBadgeText => IsAbLoopActive
+        ? $"A-B: {FormatTime((long)_loopStartSeconds)} → {FormatTime((long)_loopEndSeconds)}"
+        : (_hasLoopStart ? $"Điểm A: {FormatTime((long)_loopStartSeconds)} (Double-click chọn B)" : string.Empty);
+
     public static readonly double[] AvailableSpeeds = { 0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 8.0, 10.0, 16.0, 32.0, 64.0 };
 
     public ObservableCollection<PlaylistItem> Playlist { get; } = new();
@@ -301,6 +317,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleMuteCommand { get; }
     public ICommand ToggleFullscreenCommand { get; }
     public ICommand TogglePlaylistCommand { get; }
+    public ICommand ToggleBookmarkSidebarCommand { get; }
     public ICommand SeekStartCommand { get; }
     public ICommand SeekEndCommand { get; }
     public ICommand SeekBackCommand { get; }
@@ -335,6 +352,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand RotateCCWCommand { get; }
     public ICommand TakeSnapshotCommand { get; }
     public ICommand ToggleAudioNormCommand { get; }
+    public ICommand ClearAbLoopCommand { get; }
 
     // ── Constructor ───────────────────────────────────────────────────────────
     public MainViewModel()
@@ -348,6 +366,18 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         ToggleMuteCommand    = new RelayCommand(() => IsMuted = !IsMuted);
         ToggleFullscreenCommand = new RelayCommand(() => IsFullscreen = !IsFullscreen);
         TogglePlaylistCommand   = new RelayCommand(() => IsPlaylistVisible = !IsPlaylistVisible);
+        ToggleBookmarkSidebarCommand = new RelayCommand(() =>
+        {
+            if (IsPlaylistVisible)
+            {
+                IsPlaylistVisible = false;
+            }
+            else
+            {
+                ActiveSidebarTabIndex = 1;
+                IsPlaylistVisible = true;
+            }
+        });
         SeekStartCommand     = new RelayCommand(() => _isSliderBeingDragged = true);
         SeekEndCommand       = new RelayCommand(SeekEnd);
         SeekBackCommand      = new RelayCommand(() => SeekRelative(-5000));
@@ -400,6 +430,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
         // Audio Normalization command
         ToggleAudioNormCommand = new RelayCommand(() => IsAudioNormEnabled = !IsAudioNormEnabled);
+        ClearAbLoopCommand = new RelayCommand(ClearAbLoop);
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _uiTimer.Tick += OnUiTimer;
@@ -501,6 +532,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
         IsLoading = true;
         StatusText = "Đang tải...";
+        ClearVideoThumbnailCache();
         CurrentFilePath = path;
 
         EnsureLibVlcRotation(_videoRotation);
@@ -567,6 +599,19 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private void ClearVideoThumbnailCache()
+    {
+        ClearAbLoop(silent: true);
+        HideTimelineHover();
+        TimelineHoverPreviewImage = null;
+        if (_previewService.IsValueCreated)
+            _previewService.Value.ClearCache();
+
+        foreach (var bm in Bookmarks)
+            bm.PreviewImage = null;
+        Bookmarks.Clear();
+    }
+
     private void PlayPause()
     {
         if (_mediaPlayer == null) return;
@@ -595,7 +640,6 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             ? new Random().Next(0, Playlist.Count)
             : (SelectedPlaylistIndex + 1) % Playlist.Count;
         SelectedPlaylistIndex = nextIndex;
-        PlayFile(Playlist[nextIndex].FilePath);
     }
 
     private void PlayPrevious()
@@ -603,7 +647,6 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         if (Playlist.Count <= 1) return;
         int prevIndex = SelectedPlaylistIndex <= 0 ? Playlist.Count - 1 : SelectedPlaylistIndex - 1;
         SelectedPlaylistIndex = prevIndex;
-        PlayFile(Playlist[prevIndex].FilePath);
     }
 
     private int GetCurrentPlaylistIndex()
@@ -672,7 +715,6 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         if (targetIndex >= 0 && targetIndex < Playlist.Count)
         {
             SelectedPlaylistIndex = targetIndex;
-            PlayFile(Playlist[targetIndex].FilePath);
         }
     }
 
@@ -685,10 +727,78 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private void ClearPlaylist()
     {
         Stop();
+        ClearVideoThumbnailCache();
         Playlist.Clear();
         HasMedia = false;
+        CurrentFilePath = string.Empty;
         CurrentTitle = "Chưa có video";
         StatusText = "Danh sách đã được xóa";
+    }
+
+    public void SetAbLoopPointNormalized(double norm)
+    {
+        if (_mediaPlayer == null || _duration <= 0) return;
+        norm = Math.Clamp(norm, 0.0, 1.0);
+        double sec = norm * _duration;
+
+        if (!_hasLoopStart || (_hasLoopStart && _hasLoopEnd))
+        {
+            // First double-click (or 3rd double-click to start a new A-B loop)
+            _loopStartSeconds = sec;
+            LoopStartNorm = norm;
+            _loopEndSeconds = 0;
+            LoopEndNorm = 0;
+            HasLoopEnd = false;
+            HasLoopStart = true;
+            OnPropertyChanged(nameof(AbLoopBadgeText));
+            StatusText = $"Đã đánh dấu điểm A: {FormatTime((long)sec)} (Double-click tiếp để chọn B)";
+        }
+        else
+        {
+            // Second double-click: set Point B and start looping A -> B
+            if (Math.Abs(sec - _loopStartSeconds) < 0.5)
+            {
+                StatusText = "Điểm B phải cách điểm A ít nhất 0.5 giây";
+                return;
+            }
+
+            if (sec < _loopStartSeconds)
+            {
+                // Swap so A < B
+                _loopEndSeconds = _loopStartSeconds;
+                LoopEndNorm = _loopStartNorm;
+                _loopStartSeconds = sec;
+                LoopStartNorm = norm;
+            }
+            else
+            {
+                _loopEndSeconds = sec;
+                LoopEndNorm = norm;
+            }
+
+            HasLoopEnd = true;
+            OnPropertyChanged(nameof(AbLoopBadgeText));
+
+            // Jump to Point A and play
+            _mediaPlayer.Time = (long)(_loopStartSeconds * 1000);
+            if (!_mediaPlayer.IsPlaying) _mediaPlayer.Play();
+            StatusText = $"Lặp đoạn {FormatTime((long)_loopStartSeconds)} → {FormatTime((long)_loopEndSeconds)}";
+        }
+    }
+
+    public void ClearAbLoop() => ClearAbLoop(silent: false);
+
+    private void ClearAbLoop(bool silent)
+    {
+        bool hadLoop = _hasLoopStart || _hasLoopEnd;
+        _loopStartSeconds = 0;
+        _loopEndSeconds = 0;
+        LoopStartNorm = 0;
+        LoopEndNorm = 0;
+        HasLoopStart = false;
+        HasLoopEnd = false;
+        if (!silent && hadLoop)
+            StatusText = "Đã tắt lặp đoạn A-B";
     }
 
     // ── Seek ──────────────────────────────────────────────────────────────────
@@ -724,6 +834,18 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             Position = pos;
             CurrentTimeText = FormatTime(currentMs / 1000);
             TotalTimeText = FormatTime(totalMs / 1000);
+
+            // ── A-B Loop: nhảy về điểm A khi chạm điểm B ─────────────────────
+            if (IsAbLoopActive && _mediaPlayer.IsPlaying)
+            {
+                long startMs = (long)(_loopStartSeconds * 1000);
+                long endMs = (long)(_loopEndSeconds * 1000);
+                if (currentMs >= endMs)
+                {
+                    _mediaPlayer.Time = startMs;
+                    return;
+                }
+            }
 
             // ── Lx mode: tuyến tính 1x→4x (Rate-limited to prevent LibVLC audio/video glitches) ──
             if (_isLxMode && _mediaPlayer.IsPlaying)
@@ -854,6 +976,13 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             if (_playbackSpeed >= 16.0)
             {
                 PlaybackSpeed = 1.0;
+            }
+
+            if (IsAbLoopActive && _mediaPlayer != null && _mediaPlayer.Media != null)
+            {
+                _mediaPlayer.Play();
+                _mediaPlayer.Time = (long)(_loopStartSeconds * 1000);
+                return;
             }
 
             if (IsRepeat)

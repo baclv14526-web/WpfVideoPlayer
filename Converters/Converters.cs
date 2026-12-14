@@ -120,3 +120,23 @@ public class EqualityToBrushConverter : IValueConverter
     }
     public object ConvertBack(object v, Type t, object p, CultureInfo c) => Binding.DoNothing;
 }
+
+public class AbLoopWidthConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length >= 3 &&
+            values[0] is double startNorm &&
+            values[1] is double endNorm &&
+            values[2] is double width &&
+            width > 0 &&
+            endNorm > startNorm)
+        {
+            return Math.Max(0.0, (endNorm - startNorm) * width);
+        }
+        return 0.0;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        => throw new NotImplementedException();
+}

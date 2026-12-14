@@ -277,14 +277,33 @@ public partial class MainWindow : Window
             return;
         }
 
+        var pos = e.GetPosition(fe);
+        double norm = Math.Clamp(pos.X / fe.ActualWidth, 0.0, 1.0);
+
+        if (e.ClickCount == 2)
+        {
+            _isDraggingSeek = false;
+            if (fe.IsMouseCaptured) fe.ReleaseMouseCapture();
+            _vm.SetAbLoopPointNormalized(norm);
+            e.Handled = true;
+            return;
+        }
+
         _isDraggingSeek = true;
         fe.CaptureMouse();
         _vm.SeekStartCommand.Execute(null);
 
-        var pos = e.GetPosition(fe);
-        double norm = Math.Clamp(pos.X / fe.ActualWidth, 0.0, 1.0);
         _vm.SeekToNormalized(norm);
         e.Handled = true;
+    }
+
+    private void SeekBarContainer_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_vm.HasLoopStart || _vm.IsAbLoopActive)
+        {
+            _vm.ClearAbLoop();
+            e.Handled = true;
+        }
     }
 
     private void SeekBar_PreviewMouseMove(object sender, MouseEventArgs e)

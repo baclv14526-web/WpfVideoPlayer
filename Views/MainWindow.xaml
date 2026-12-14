@@ -22,6 +22,7 @@
         <conv:BoolToFullscreenIconConverter x:Key="FullscreenConv"/>
         <conv:BoolToPlaylistWidthConverter x:Key="PlaylistWidthConv"/>
         <conv:NormalizedToLeftConverter x:Key="NormToLeftConv"/>
+        <conv:AbLoopWidthConverter x:Key="AbLoopWidthConv"/>
         <conv:EqualityToVisibilityConverter x:Key="EqToVis"/>
         <conv:EqualityToBrushConverter x:Key="EqToBrush"/>
         <conv:StringToSolidBrushConverter x:Key="StrToBrush"/>
@@ -59,6 +60,8 @@
         <!-- Audio Normalization / Chuẩn hóa âm lượng: N / Ctrl+N -->
         <KeyBinding Key="N" Command="{Binding ToggleAudioNormCommand}"/>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding ToggleAudioNormCommand}"/>
+        <!-- Toggle Bookmark / Sidebar: B -->
+        <KeyBinding Key="B" Command="{Binding ToggleBookmarkSidebarCommand}"/>
     </Window.InputBindings>
 
     <Grid>
@@ -296,6 +299,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
                             <!-- Playlist Tab Button -->
@@ -332,6 +336,16 @@
                                                    Foreground="{StaticResource BrushTextPrimary}"/>
                                     </Border>
                                 </StackPanel>
+                            </Button>
+
+                            <!-- Collapse Sidebar Button -->
+                            <Button Grid.Column="2" Command="{Binding TogglePlaylistCommand}"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Padding="8,4" Margin="2,0,0,0"
+                                    ToolTip="Ẩn thanh bên cho rộng màn hình (B)">
+                                <TextBlock Text="❯" FontSize="12" FontWeight="Bold"
+                                           Foreground="{StaticResource BrushTextSecondary}"
+                                           VerticalAlignment="Center"/>
                             </Button>
                         </Grid>
                     </Border>
@@ -609,9 +623,61 @@
                           x:Name="SeekBarContainer"
                           Background="Transparent"
                           PreviewMouseLeftButtonDown="SeekBarContainer_PreviewMouseLeftButtonDown"
+                          PreviewMouseRightButtonDown="SeekBarContainer_PreviewMouseRightButtonDown"
                           PreviewMouseMove="SeekBar_PreviewMouseMove"
                           PreviewMouseLeftButtonUp="SeekBarContainer_PreviewMouseLeftButtonUp"
                           MouseLeave="SeekBar_MouseLeave">
+                        <!-- A-B Loop Range Highlight & Markers -->
+                        <Canvas Height="24" IsHitTestVisible="False" VerticalAlignment="Center" ClipToBounds="False">
+                            <!-- Highlighted loop range [A -> B] -->
+                            <Border Height="6" CornerRadius="3"
+                                    Background="#6600E5FF"
+                                    Canvas.Top="9"
+                                    Visibility="{Binding IsAbLoopActive, Converter={StaticResource BoolToVis}}">
+                                <Canvas.Left>
+                                    <MultiBinding Converter="{StaticResource NormToLeftConv}" ConverterParameter="0" Mode="OneWay">
+                                        <Binding Path="LoopStartNorm" Mode="OneWay"/>
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Canvas}" Mode="OneWay"/>
+                                    </MultiBinding>
+                                </Canvas.Left>
+                                <Border.Width>
+                                    <MultiBinding Converter="{StaticResource AbLoopWidthConv}" Mode="OneWay">
+                                        <Binding Path="LoopStartNorm" Mode="OneWay"/>
+                                        <Binding Path="LoopEndNorm" Mode="OneWay"/>
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Canvas}" Mode="OneWay"/>
+                                    </MultiBinding>
+                                </Border.Width>
+                            </Border>
+
+                            <!-- Marker A -->
+                            <Grid Width="14" Height="24" Visibility="{Binding HasLoopStart, Converter={StaticResource BoolToVis}}">
+                                <Canvas.Left>
+                                    <MultiBinding Converter="{StaticResource NormToLeftConv}" ConverterParameter="7" Mode="OneWay">
+                                        <Binding Path="LoopStartNorm" Mode="OneWay"/>
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Canvas}" Mode="OneWay"/>
+                                    </MultiBinding>
+                                </Canvas.Left>
+                                <Border Width="2" Height="16" Background="#00E5FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Background="#00E5FF" CornerRadius="3" Padding="3,0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-6,0,0">
+                                    <TextBlock Text="A" FontSize="8.5" FontWeight="Bold" Foreground="#0B0B12"/>
+                                </Border>
+                            </Grid>
+
+                            <!-- Marker B -->
+                            <Grid Width="14" Height="24" Visibility="{Binding HasLoopEnd, Converter={StaticResource BoolToVis}}">
+                                <Canvas.Left>
+                                    <MultiBinding Converter="{StaticResource NormToLeftConv}" ConverterParameter="7" Mode="OneWay">
+                                        <Binding Path="LoopEndNorm" Mode="OneWay"/>
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Canvas}" Mode="OneWay"/>
+                                    </MultiBinding>
+                                </Canvas.Left>
+                                <Border Width="2" Height="16" Background="#FF6B6B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Background="#FF6B6B" CornerRadius="3" Padding="3,0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-6,0,0">
+                                    <TextBlock Text="B" FontSize="8.5" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                </Border>
+                            </Grid>
+                        </Canvas>
+
                         <!-- Main Seek Slider -->
                         <Slider Style="{StaticResource SeekBarStyle}"
                                 x:Name="MainSeekSlider"
@@ -860,6 +926,23 @@
                                             Width="18" Height="18"
                                             Foreground="{Binding IsRepeat, Converter={StaticResource AccentBrush}}"/>
                         </Button>
+
+                        <!-- A-B Loop indicator & clear pill -->
+                        <Border Background="#2200E5FF" BorderBrush="#6600E5FF" BorderThickness="1"
+                                CornerRadius="10" Padding="7,3" Margin="4,0"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding HasLoopStart, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding AbLoopBadgeText}" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="#00E5FF" VerticalAlignment="Center"/>
+                                <Button Command="{Binding ClearAbLoopCommand}"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        Padding="4,0,0,0" Margin="4,0,0,0"
+                                        ToolTip="Tắt lặp đoạn A-B (hoặc chuột phải lên thanh seek bar)">
+                                    <TextBlock Text="✕" FontSize="10" FontWeight="Bold" Foreground="#FF6B6B"/>
+                                </Button>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <!-- Right zone: volume + status + fullscreen -->
@@ -1023,6 +1106,16 @@
                             <ContentControl Style="{StaticResource VectorIcon}"
                                             Content="{StaticResource IconStop}"
                                             Width="20" Height="20"/>
+                        </Button>
+
+                        <!-- Toggle Bookmark / Right Sidebar -->
+                        <Button Style="{StaticResource IconButtonStyle}" Padding="8" Margin="2,0,0,0"
+                                Command="{Binding ToggleBookmarkSidebarCommand}"
+                                ToolTip="Ẩn/Hiện Bookmark bên phải (B)">
+                            <ContentControl Style="{StaticResource VectorIcon}"
+                                            Content="{StaticResource IconMotion}"
+                                            Width="18" Height="18"
+                                            Foreground="{Binding IsPlaylistVisible, Converter={StaticResource AccentBrush}}"/>
                         </Button>
 
                         <!-- Fullscreen Toggle Button -->
