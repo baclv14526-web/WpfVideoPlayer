@@ -219,8 +219,11 @@ public partial class MainWindow : Window
         {
             FullscreenExitPopup.Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute;
             double screenW = ActualWidth > 0 ? ActualWidth : SystemParameters.PrimaryScreenWidth;
-            FullscreenExitPopup.HorizontalOffset = Left + screenW - 68;
-            FullscreenExitPopup.VerticalOffset = Top + 16;
+            double screenH = ActualHeight > 0 ? ActualHeight : SystemParameters.PrimaryScreenHeight;
+            const double popupW = 180;
+            const double popupH = 42;
+            FullscreenExitPopup.HorizontalOffset = Left + Math.Max(0, (screenW - popupW) / 2.0);
+            FullscreenExitPopup.VerticalOffset = Top + Math.Max(0, (screenH - popupH) / 2.0);
             FullscreenExitPopup.IsOpen = true;
         }
         else

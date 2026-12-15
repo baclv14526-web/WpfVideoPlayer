@@ -238,15 +238,15 @@
                                    Foreground="{StaticResource BrushTextSecondary}"/>
                     </Border>
 
-                    <!-- Fullscreen Exit Floating X Button (Popup overcomes Win32 VideoView Airspace) -->
+                    <!-- Fullscreen Exit Floating Button (Popup overcomes Win32 VideoView Airspace) -->
                     <Popup x:Name="FullscreenExitPopup"
                            AllowsTransparency="True"
                            Focusable="False"
                            Placement="Absolute"
                            PopupAnimation="Fade">
-                        <Border Width="48" Height="48" CornerRadius="24"
-                                Background="#D914141F"
-                                BorderBrush="#66FFFFFF" BorderThickness="1.5"
+                        <Border Width="180" Height="42" CornerRadius="21"
+                                Background="#E6DC2626"
+                                BorderBrush="#88FFFFFF" BorderThickness="1.5"
                                 Margin="0">
                             <Border.Effect>
                                 <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="3" Opacity="0.85"/>
@@ -258,20 +258,26 @@
                                     Padding="0">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
-                                        <Border x:Name="BtnBorder" Background="Transparent" CornerRadius="24">
-                                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border x:Name="BtnBorder" Background="Transparent" CornerRadius="21">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="Thoát fullscreen"
+                                                           FontSize="13" FontWeight="SemiBold"
+                                                           Foreground="#FFFFFF"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,8,0"/>
                                                 <ContentControl Style="{StaticResource VectorIcon}"
                                                                 Content="{StaticResource IconClose}"
-                                                                Width="18" Height="18"
-                                                                Foreground="#FFFFFF"/>
-                                            </Grid>
+                                                                Width="13" Height="13"
+                                                                Foreground="#FFFFFF"
+                                                                VerticalAlignment="Center"/>
+                                            </StackPanel>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="BtnBorder" Property="Background" Value="#EECC2222"/>
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="#FFEF4444"/>
                                             </Trigger>
                                             <Trigger Property="IsPressed" Value="True">
-                                                <Setter TargetName="BtnBorder" Property="Background" Value="#FFAA1111"/>
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="#FFB91C1C"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
