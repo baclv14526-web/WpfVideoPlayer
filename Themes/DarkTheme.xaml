@@ -99,7 +99,7 @@
                     <Grid Background="Transparent" VerticalAlignment="Center">
                         <Track x:Name="PART_Track" VerticalAlignment="Center">
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton x:Name="PART_SelectionRange" Command="Slider.DecreaseLarge">
+                                <RepeatButton Command="Slider.DecreaseLarge">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
                                             <Border Height="6" CornerRadius="3"
