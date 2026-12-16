@@ -188,8 +188,7 @@
 
                     <!-- Drop hint overlay -->
                     <Border x:Name="DropHint" Background="#CC000000" 
-                            Visibility="{Binding HasMedia, Converter={StaticResource BoolToVisInv}}"
-                            IsHitTestVisible="False">
+                            Visibility="{Binding HasMedia, Converter={StaticResource BoolToVisInv}}">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <ContentControl Style="{StaticResource VectorIconAccent}"
                                             Content="{StaticResource IconFilm}"
