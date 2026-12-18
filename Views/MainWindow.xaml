@@ -848,6 +848,61 @@
                                             Width="20" Height="20"
                                             Foreground="{Binding IsPlaylistVisible, Converter={StaticResource AccentBrush}}"/>
                         </Button>
+
+                        <!-- ── ZOOM button ──────────────────────────────────── -->
+                        <Button Style="{StaticResource SpeedButtonStyle}"
+                                ToolTip="Zoom video: 25%/50%/100%/150%/200%/Fit (Ctrl+= / Ctrl+- / Ctrl+0)"
+                                Click="ZoomButton_Click"
+                                Margin="6,0,4,0">
+                            <Button.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="── ZOOM VIDEO ──" IsEnabled="False" Foreground="{StaticResource BrushTextSecondary}" FontSize="10"/>
+                                    <MenuItem Header="Fit màn hình (Ctrl+0)"
+                                              Command="{Binding FitToScreenCommand}"
+                                              FontWeight="SemiBold"/>
+                                    <Separator/>
+                                    <MenuItem Header="25%" Command="{Binding SetZoomCommand}" CommandParameter="0.25"/>
+                                    <MenuItem Header="50%" Command="{Binding SetZoomCommand}" CommandParameter="0.5"/>
+                                    <MenuItem Header="100%" Command="{Binding SetZoomCommand}" CommandParameter="1.0" FontWeight="SemiBold"/>
+                                    <MenuItem Header="150%" Command="{Binding SetZoomCommand}" CommandParameter="1.5"/>
+                                    <MenuItem Header="200%" Command="{Binding SetZoomCommand}" CommandParameter="2.0"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ContentControl Style="{StaticResource VectorIconAccent}"
+                                                Content="{StaticResource IconZoom}"
+                                                Width="13" Height="13" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding VideoZoomText}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- ── ROTATE button ────────────────────────────────── -->
+                        <Button Style="{StaticResource SpeedButtonStyle}"
+                                ToolTip="Xoay video: 90°/180°/270°/360° (Ctrl+R: Xoay phải | Ctrl+Shift+R: Xoay trái)"
+                                Click="RotateButton_Click"
+                                Margin="0,0,4,0">
+                            <Button.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="── XOAY VIDEO ──" IsEnabled="False" Foreground="{StaticResource BrushTextSecondary}" FontSize="10"/>
+                                    <MenuItem Header="0° / 360° – Chuẩn (Bình thường)" Command="{Binding SetRotationCommand}" CommandParameter="0" FontWeight="SemiBold"/>
+                                    <MenuItem Header="90° – Xoay phải 90° (CW)" Command="{Binding SetRotationCommand}" CommandParameter="90"/>
+                                    <MenuItem Header="180° – Xoay lật 180°" Command="{Binding SetRotationCommand}" CommandParameter="180"/>
+                                    <MenuItem Header="270° – Xoay trái 90° / 270°" Command="{Binding SetRotationCommand}" CommandParameter="270"/>
+                                    <MenuItem Header="360° – Về lại 360° (0°)" Command="{Binding SetRotationCommand}" CommandParameter="0"/>
+                                    <Separator/>
+                                    <MenuItem Header="⟳ Xoay tiếp 90° (Ctrl+R)" Command="{Binding RotateCWCommand}"/>
+                                    <MenuItem Header="⟲ Xoay ngược 90° (Ctrl+Shift+R)" Command="{Binding RotateCCWCommand}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ContentControl Style="{StaticResource VectorIconAccent}"
+                                                Content="{StaticResource IconRotate}"
+                                                Width="13" Height="13" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding VideoRotationText}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
 
                     <!-- Center zone: playback controls -->
@@ -1008,61 +1063,6 @@
                                                 Content="{StaticResource IconSpeed}"
                                                 Width="12" Height="12" Margin="0,0,4,0"/>
                                 <TextBlock Text="{Binding PlaybackSpeedText}" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <!-- ── ZOOM button ──────────────────────────────────── -->
-                        <Button Style="{StaticResource SpeedButtonStyle}"
-                                ToolTip="Zoom video: 25%/50%/100%/150%/200%/Fit (Ctrl+= / Ctrl+- / Ctrl+0)"
-                                Click="ZoomButton_Click"
-                                Margin="0,0,4,0">
-                            <Button.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                    <MenuItem Header="── ZOOM VIDEO ──" IsEnabled="False" Foreground="{StaticResource BrushTextSecondary}" FontSize="10"/>
-                                    <MenuItem Header="Fit màn hình (Ctrl+0)"
-                                              Command="{Binding FitToScreenCommand}"
-                                              FontWeight="SemiBold"/>
-                                    <Separator/>
-                                    <MenuItem Header="25%" Command="{Binding SetZoomCommand}" CommandParameter="0.25"/>
-                                    <MenuItem Header="50%" Command="{Binding SetZoomCommand}" CommandParameter="0.5"/>
-                                    <MenuItem Header="100%" Command="{Binding SetZoomCommand}" CommandParameter="1.0" FontWeight="SemiBold"/>
-                                    <MenuItem Header="150%" Command="{Binding SetZoomCommand}" CommandParameter="1.5"/>
-                                    <MenuItem Header="200%" Command="{Binding SetZoomCommand}" CommandParameter="2.0"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <ContentControl Style="{StaticResource VectorIconAccent}"
-                                                Content="{StaticResource IconZoom}"
-                                                Width="13" Height="13" Margin="0,0,4,0"/>
-                                <TextBlock Text="{Binding VideoZoomText}" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
-                        <!-- ── ROTATE button ────────────────────────────────── -->
-                        <Button Style="{StaticResource SpeedButtonStyle}"
-                                ToolTip="Xoay video: 90°/180°/270°/360° (Ctrl+R: Xoay phải | Ctrl+Shift+R: Xoay trái)"
-                                Click="RotateButton_Click"
-                                Margin="0,0,6,0">
-                            <Button.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                    <MenuItem Header="── XOAY VIDEO ──" IsEnabled="False" Foreground="{StaticResource BrushTextSecondary}" FontSize="10"/>
-                                    <MenuItem Header="0° / 360° – Chuẩn (Bình thường)" Command="{Binding SetRotationCommand}" CommandParameter="0" FontWeight="SemiBold"/>
-                                    <MenuItem Header="90° – Xoay phải 90° (CW)" Command="{Binding SetRotationCommand}" CommandParameter="90"/>
-                                    <MenuItem Header="180° – Xoay lật 180°" Command="{Binding SetRotationCommand}" CommandParameter="180"/>
-                                    <MenuItem Header="270° – Xoay trái 90° / 270°" Command="{Binding SetRotationCommand}" CommandParameter="270"/>
-                                    <MenuItem Header="360° – Về lại 360° (0°)" Command="{Binding SetRotationCommand}" CommandParameter="0"/>
-                                    <Separator/>
-                                    <MenuItem Header="⟳ Xoay tiếp 90° (Ctrl+R)" Command="{Binding RotateCWCommand}"/>
-                                    <MenuItem Header="⟲ Xoay ngược 90° (Ctrl+Shift+R)" Command="{Binding RotateCCWCommand}"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <ContentControl Style="{StaticResource VectorIconAccent}"
-                                                Content="{StaticResource IconRotate}"
-                                                Width="13" Height="13" Margin="0,0,4,0"/>
-                                <TextBlock Text="{Binding VideoRotationText}" FontSize="11" FontWeight="SemiBold"
                                            Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
